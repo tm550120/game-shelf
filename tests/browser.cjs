@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'test-results');
 const canonical = 'https://tm550120.github.io/mofuru-gym/index.html';
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   const file = path.resolve(root, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
@@ -44,6 +44,16 @@ const server = http.createServer((req, res) => {
     await page.getByRole('button', { name: /おまかせで選ぶ/ }).click();
     assert.equal(await page.locator('.game.picked').count(), 1);
     assert.equal(await page.locator('.game.picked').evaluate(el => el === document.activeElement), true);
+    // Poster cards: art leads (3:2) and is at least as tall as half the card.
+    const poster = await page.locator('[data-game="hakobune"]').evaluate(el => { const c = el.querySelector('.cover').getBoundingClientRect(); return { ratio: c.width / c.height, share: c.height / el.getBoundingClientRect().height }; });
+    assert.ok(Math.abs(poster.ratio - 1.5) < 0.02, `cover ratio ${poster.ratio}`); assert.ok(poster.share > 0.5, `cover share ${poster.share}`);
+    // Shared game header on dice-dungeon: thin, in flow, and leads back to the shelf.
+    await page.goto(base + '/games/dice-dungeon/');
+    const bar = page.locator('.gs-bar'); assert.equal(await bar.count(), 1);
+    assert.ok((await bar.boundingBox()).height <= 40);
+    assert.equal(await page.locator('#app > header h1').evaluate(el => getComputedStyle(el).fontFamily.includes('DotGothic16')), true);
+    await page.getByRole('link', { name: 'ゲーム棚へ戻る' }).click();
+    await page.waitForURL(base + '/');
     await page.goto(base + '/?q=%EF%BC%A4%EF%BC%A9%EF%BC%A3%EF%BC%A5');
     assert.equal(await page.locator('.game:visible').count(), 1);
     await page.goto(base + '/');
