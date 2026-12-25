@@ -17,6 +17,28 @@
     return node;
   }
 
+  // Poster art: optional raster key art (3:2 WebP) wins over the SVG cover and
+  // falls back to it if the file is missing. See assets/catalog.js.
+  function poster(game) {
+    const art = element("img", "cover-art");
+    art.alt = ""; art.decoding = "async"; art.loading = "lazy";
+    art.width = 768; art.height = 512;
+    if (!game.keyart) { art.src = game.cover; return art; }
+    art.classList.add("cover-art-key");
+    art.addEventListener("error", () => {
+      art.removeAttribute("srcset"); art.removeAttribute("sizes");
+      art.classList.remove("cover-art-key"); art.src = game.cover;
+    }, { once: true });
+    if (game.keyart.large) {
+      art.srcset = `${game.keyart.src} 768w, ${game.keyart.large} 1536w`;
+      // Card widths, not viewport widths: page padding and the card border are subtracted so
+      // 2x phones (card about 350px) take the 768 file instead of jumping to 1536.
+      art.sizes = "(max-width: 640px) calc(100vw - 40px), (max-width: 760px) calc(100vw - 76px), (max-width: 1184px) 50vw, 560px";
+    }
+    art.src = game.keyart.src;
+    return art;
+  }
+
   games.forEach((game, index) => {
     const link = element("a", `game tone-${game.tone}`);
     link.href = game.href;
@@ -24,23 +46,21 @@
     link.setAttribute("aria-labelledby", `title-${game.id} action-${game.id}`);
     const cover = element("div", "cover");
     cover.setAttribute("aria-hidden", "true");
-    const number = element("span", "game-number", String(index + 1).padStart(2, "0"));
-    const art = element("img", "cover-art");
-    art.src = game.cover; art.alt = ""; art.width = 480; art.height = 260;
-    art.loading = "lazy"; art.decoding = "async";
-    cover.append(number, art);
+    cover.append(poster(game), element("span", "game-number", String(index + 1).padStart(2, "0")));
     if (game.external || game.note) cover.append(element("span", "cover-note", game.external ? "公開版と連携 ↗" : game.note));
     const body = element("div", "game-body");
+    const head = element("div", "game-head");
     const subtitle = element("span", "game-subtitle", game.subtitle); subtitle.lang = "en";
     const title = element("h3", "game-title", game.title); title.id = `title-${game.id}`;
+    head.append(subtitle, title);
     const description = element("p", "game-description", game.description);
-    const labels = element("div", "tags");
-    game.tags.forEach(tag => labels.append(element("span", "tag", tag)));
     const bottom = element("div", "game-bottom");
-    const players = element("span", "players", `◯ ${game.players}`);
+    const labels = element("div", "tags");
+    labels.append(element("span", "players", game.players));
+    game.tags.forEach(tag => labels.append(element("span", "tag", tag)));
     const action = element("span", "play", game.external ? "公開版であそぶ ↗" : "あそぶ →"); action.id = `action-${game.id}`;
-    bottom.append(players, action);
-    body.append(subtitle, title, description, labels, bottom);
+    bottom.append(labels, action);
+    body.append(head, description, bottom);
     link.append(cover, body); shelf.append(link); cards.set(game.id, link);
   });
 

@@ -1,0 +1,52 @@
+/* Shared game header: a thin "back to the shelf" bar for game pages.
+ *
+ * Everything is scoped under .gs-bar and uses only <nav>/<a>/<span>, so a
+ * game's own element selectors (header, h1, button...) never reach it and it
+ * never reaches the game. The bar scrolls away with the page (not sticky), so
+ * it costs the board 36px once instead of permanently.
+ */
+.gs-bar {
+  all: initial;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px));
+  background: #203c35;
+  color: #f6f3ea;
+  font: 700 13px/1 "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", system-ui, sans-serif;
+  letter-spacing: .02em;
+  -webkit-text-size-adjust: 100%;
+}
+.gs-bar *, .gs-bar *::before, .gs-bar *::after { box-sizing: border-box; }
+.gs-bar__back {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 10px 0 6px;
+  border-radius: 6px;
+  color: #f6f3ea;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.gs-bar__back:hover { background: #ffffff1f; }
+.gs-bar__back:focus-visible { outline: 2px solid #f6f3ea; outline-offset: -3px; }
+.gs-bar__arrow { font-size: 15px; line-height: 1; }
+.gs-bar__title {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #cfdccb;
+  font-weight: 600;
+  font-size: 12px;
+}
+.gs-bar.gs-bar--float { position: fixed; top: 0; left: 0; z-index: var(--gs-bar-z, 1000); }
+@media print { .gs-bar { display: none; } }

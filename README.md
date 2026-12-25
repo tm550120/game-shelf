@@ -27,8 +27,11 @@ HTML / CSS / JavaScript だけで動きます。アプリ本体に npm 依存や
 | `games/gold-wing/index.html` | ゴールドウィング（Three.js による 3D フライトシューティング。CDN から three@0.160.0 を読み込みます） |
 | `games/mofuru-gym/index.html` | 旧 URL 用の案内・転送ページ |
 | `assets/redirect.js` | モフルジム公開版への履歴を置き換える転送 |
+| `assets/game-header.css` / `assets/game-header.js` | ゲームページ共通の「ゲーム棚へ戻る」バー（クラスは `gs-` 接頭辞。このリポジトリにゲーム本体がある7作品すべてに適用。転送ページの mofuru-gym には付けていません） |
+| `assets/art/` | 各作品のキーアート（3:2 の WebP、768 幅と 1536 幅） |
+| `scripts/generate-keyart.mjs` | 全作品のキーアート生成に使った画像生成スクリプト（API キーは環境変数 `OPENAI_API_KEY` から読む。出力は git 追跡外の `tmp/keyart-trial/` で、採用した絵だけ WebP にして `assets/art/` に置く） |
 
-既存の6作品（陣取りトリガー戦、ダイス・ダンジョン、カドトリ、方舟の寄生体、ぽんぽんリズム、ひみつの花の謎）のゲーム本体は変更していません。
+既存の6作品（陣取りトリガー戦、ダイス・ダンジョン、カドトリ、方舟の寄生体、ぽんぽんリズム、ひみつの花の謎）のゲーム本体は、共通ヘッダーの読み込み（と、ぽんぽんリズムでの高さ36px分の調整）を除いて変更していません。
 
 ## モフルジムの連携方式
 
@@ -61,6 +64,21 @@ HTML / CSS / JavaScript だけで動きます。アプリ本体に npm 依存や
   href: "https://example.com/my-game/", repository: "https://github.com/owner/my-game",
   cover: "assets/covers/my-game.svg", tone: "green", external: true }
 ```
+
+### カバーをキーアートに差し替える
+
+カードの絵は 3:2 のポスター枠です。現在は全作品が WebP のキーアート（`keyart`）を持ちます。SVG の `cover` も必須で、キーアートの読み込みに失敗した場合のフォールバックになります（`keyart` の無い作品は `cover` をそのまま表示します）。上部の PICK UP の絵は `index.html` に直接書いています。
+
+```js
+keyart: { src: "assets/art/my-game-768.webp", large: "assets/art/my-game-1536.webp" }
+```
+
+### 共通ヘッダーをゲームに付ける
+
+`<head>` に `<link rel="stylesheet" href="../../assets/game-header.css">`、`<body>` の先頭に `<script src="../../assets/game-header.js" data-gs-title="作品名"></script>` を置きます。バーは高さ 36px で、ページと一緒に流れます。
+
+- 画面の高さいっぱいに固定したゲームは、バーの 36px をゲーム側の高さから引きます（例: ぽんぽんリズムは `.gs-bar ~ #stage{height:calc(100% - 36px)}`）。`.gs-bar ~` で書いておくと、ヘッダーを読み込めなかったときは元のレイアウトのままになります。
+- 全画面の固定レイヤーだけでできたゲームは、script タグに `data-gs-float` を付けるとバーが画面上端に固定されます（重なり順は CSS 変数 `--gs-bar-z`）。いつ見せるかはゲーム側の CSS で決めます。ゴールドウィングはタイトルとメニューでだけ表示し、プレイ中は出しません。
 
 ## ローカル確認
 

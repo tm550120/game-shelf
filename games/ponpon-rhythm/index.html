@@ -104,8 +104,15 @@ button.go:active{transform:translateY(3px);box-shadow:0 2px 0 #c9a93e;}
 .stats span:nth-child(even){text-align:right;font-weight:800;}
 @media (prefers-reduced-motion: reduce){ .fb.go,.ring.go{animation-duration:.01s;} }
 </style>
+<style>
+/* 共通ヘッダー(36px)の分だけ舞台と全画面オーバーレイを下げる。ヘッダーが読めないときは元のまま。 */
+.gs-bar ~ #stage{height:calc(100% - 36px);}
+.gs-bar ~ .overlay{top:36px;}
+</style>
+<link rel="stylesheet" href="../../assets/game-header.css">
 </head>
 <body>
+<script src="../../assets/game-header.js" data-gs-title="ぽんぽんリズム"></script>
 <div id="stage" class="frog">
   <div class="moon frogOnly"></div>
   <div class="shine frogOnly" style="top:52%;width:70px"></div>
