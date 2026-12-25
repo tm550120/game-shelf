@@ -48,4 +48,5 @@
   font-weight: 600;
   font-size: 12px;
 }
+.gs-bar.gs-bar--float { position: fixed; top: 0; left: 0; z-index: var(--gs-bar-z, 1000); }
 @media print { .gs-bar { display: none; } }

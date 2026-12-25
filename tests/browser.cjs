@@ -54,6 +54,30 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#app > header h1').evaluate(el => getComputedStyle(el).fontFamily.includes('DotGothic16')), true);
     await page.getByRole('link', { name: 'ゲーム棚へ戻る' }).click();
     await page.waitForURL(base + '/');
+    // Every other in-flow game: one thin bar at the very top, nothing on top of it, back to the shelf.
+    for (const id of ['hakobune', 'himitsu-no-hana', 'kadotori', 'ponpon-rhythm', 'trigger-tactics']) {
+      await page.goto(base + `/games/${id}/`);
+      const box = await page.locator('.gs-bar').boundingBox();
+      assert.equal(box.y, 0, id); assert.equal(box.height, 36, id);
+      assert.equal(await page.evaluate(() => [...Array(24)].every((_, i) => document.elementFromPoint(innerWidth * (i + .5) / 24, 18).closest('.gs-bar'))), true, `${id}: bar covered`);
+      await page.getByRole('link', { name: 'ゲーム棚へ戻る' }).click(); await page.waitForURL(base + '/');
+    }
+    // ponpon-rhythm is a fixed-height stage: it must give up 36px instead of being pushed off screen.
+    await page.goto(base + '/games/ponpon-rhythm/');
+    assert.deepEqual(await page.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(), o = document.getElementById('startOv').getBoundingClientRect(); return [r.top, r.bottom === innerHeight, o.top, document.documentElement.scrollHeight === innerHeight]; }), [36, true, 36, true]);
+    // gold-wing (full-screen 3D): the bar floats on title/menu only and is gone on other screens.
+    // The game's own CDN module is stubbed out, so this drives the page's `hidden` flag directly.
+    await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+    await page.goto(base + '/games/gold-wing/', { waitUntil: 'domcontentloaded' });
+    const float = page.locator('.gs-bar.gs-bar--float'); assert.equal(await float.count(), 1);
+    assert.equal(await float.evaluate(el => getComputedStyle(el).position), 'fixed');
+    assert.equal(await page.locator('#backlink').isVisible(), false);
+    await page.evaluate(() => { document.getElementById('backlink').hidden = true; });
+    assert.equal(await float.isVisible(), false);
+    await page.evaluate(() => { document.getElementById('backlink').hidden = false; });
+    // Still on the loading screen (the 3D engine never arrived): the bar sits above it.
+    await float.getByRole('link', { name: 'ゲーム棚へ戻る' }).click(); await page.waitForURL(base + '/');
+    await page.unroute('https://cdn.jsdelivr.net/**');
     await page.goto(base + '/?q=%EF%BC%A4%EF%BC%A9%EF%BC%A3%EF%BC%A5');
     assert.equal(await page.locator('.game:visible').count(), 1);
     await page.goto(base + '/');

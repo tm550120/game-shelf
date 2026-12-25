@@ -16,7 +16,10 @@
   var title = script.getAttribute("data-gs-title") || document.title || "";
 
   var bar = document.createElement("nav");
-  bar.className = "gs-bar";
+  // data-gs-float: for games made of full-screen fixed layers. The bar is then
+  // fixed to the top edge instead of taking 36px of flow; the game decides when
+  // to show it (see gold-wing).
+  bar.className = script.getAttribute("data-gs-float") !== null ? "gs-bar gs-bar--float" : "gs-bar";
   bar.setAttribute("aria-label", "ゲーム棚");
   var back = document.createElement("a");
   back.className = "gs-bar__back";

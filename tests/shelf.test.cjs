@@ -176,10 +176,31 @@ test('shared game header inserts one namespaced back link before its script tag'
   const css = fs.readFileSync(path.join(root, 'assets/game-header.css'), 'utf8');
   for (const selector of css.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+(?=\{)/g)) if (!selector.trim().startsWith('@')) assert.match(selector.trim(), /^\.gs-bar/, selector);
 });
-test('dice-dungeon loads the shared header first in body', () => {
-  const html = fs.readFileSync(path.join(root, 'games/dice-dungeon/index.html'), 'utf8');
-  assert.match(html, /<link rel="stylesheet" href="\.\.\/\.\.\/assets\/game-header\.css">\s*<\/head>/);
-  assert.match(html, /<body>\s*<script src="\.\.\/\.\.\/assets\/game-header\.js" data-gs-title="ダイス・ダンジョン"><\/script>/);
+test('every local game loads the shared header with its catalog title', () => {
+  const link = '<link rel="stylesheet" href="../../assets/game-header.css">';
+  const local = games.filter(g => !g.external).map(g => g.id);
+  assert.deepEqual(local.sort(), fs.readdirSync(path.join(root, 'games')).filter(id => id !== 'mofuru-gym').sort());
+  for (const game of games.filter(g => !g.external)) {
+    const html = fs.readFileSync(path.join(root, 'games', game.id, 'index.html'), 'utf8');
+    assert.equal(html.split(link).length - 1, 1, game.id); assert.ok(html.indexOf(link) < html.indexOf('</head>'), game.id);
+    const tag = `<script src="../../assets/game-header.js" data-gs-title="${game.title}"${game.id === 'gold-wing' ? ' data-gs-float' : ''}></script>`;
+    assert.equal(html.split('assets/game-header.js').length - 1, 1, game.id);
+    // In-flow bar: first thing in <body>. gold-wing is all fixed full-screen layers,
+    // so its bar floats and follows the game's own title/menu-only back link.
+    if (game.id === 'gold-wing') {
+      assert.ok(html.includes(`<a class="backlink" id="backlink" href="../../">← ゲーム棚</a>\n${tag}`), game.id);
+      assert.ok(html.includes('.backlink[hidden] + .gs-bar{display:none}'), game.id);
+    } else assert.match(html, new RegExp(`<body>\\s*${tag.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), game.id);
+  }
+  // The legacy Mofuru page only forwards to the canonical release, so it gets no bar.
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'games/mofuru-gym/index.html'), 'utf8'), /game-header/);
+});
+test('shared game header floats only when the script tag asks for it', () => {
+  const source = fs.readFileSync(path.join(root, 'assets/game-header.js'), 'utf8');
+  const run = attrs => { const inserted = []; const script = { src: 'https://example.test/shelf/assets/game-header.js', getAttribute: k => k in attrs ? attrs[k] : null, parentNode: { insertBefore: node => inserted.push(node) } };
+    vm.runInNewContext(source, { document: { currentScript: script, title: 't', querySelector: () => null, createElement: tag => new Element(tag) }, URL }); return inserted[0].className; };
+  assert.equal(run({}), 'gs-bar'); assert.equal(run({ 'data-gs-float': '' }), 'gs-bar gs-bar--float');
+  assert.match(fs.readFileSync(path.join(root, 'assets/game-header.css'), 'utf8'), /\.gs-bar\.gs-bar--float \{ position: fixed; top: 0; left: 0;/);
 });
 test('key art script plans the 24 new images offline, caps one run at 24, and never prints the key', () => {
   const { spawnSync } = require('node:child_process');

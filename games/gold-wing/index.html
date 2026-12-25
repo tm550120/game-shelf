@@ -197,6 +197,16 @@ table.board tr.me td{background:rgba(245,189,44,.22)}
 }
 @media (prefers-reduced-motion: reduce){.blink,#warn:not(:empty){animation:none}}
 </style>
+<style>
+/* 共通ヘッダーはタイトルとメニューでだけ出す(元の「← ゲーム棚」リンクと同じ条件)。プレイ中は出さない。 */
+/* 読み込み画面(z-index:20)より上。3D エンジンを読み込めなかったときも棚へ戻れる。 */
+.gs-bar{--gs-bar-z:21}
+.backlink[hidden] + .gs-bar{display:none}
+body:has(> .gs-bar) > .backlink{display:none}
+.gs-bar ~ #scrTitle,.gs-bar ~ #scrMenu{top:36px}
+.gs-bar ~ #scrMenu .panel{max-height:calc(100dvh - 68px)}
+</style>
+<link rel="stylesheet" href="../../assets/game-header.css">
 </head>
 <body>
 <canvas id="gl" aria-label="ゴールドウィング ゲーム画面"></canvas>
@@ -231,6 +241,7 @@ table.board tr.me td{background:rgba(245,189,44,.22)}
 </div>
 
 <a class="backlink" id="backlink" href="../../">← ゲーム棚</a>
+<script src="../../assets/game-header.js" data-gs-title="ゴールドウィング" data-gs-float></script>
 
 <section class="screen" id="scrTitle" hidden>
   <h1 class="logo">GOLD WING<small>ゴールドウィング</small></h1>
